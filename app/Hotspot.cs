@@ -42,6 +42,7 @@ public sealed class Hotspot
     readonly SemaphoreSlim gate = new SemaphoreSlim(1);
     NetworkOperatorTetheringManager manager;
     string managerFor;
+    Guid shared;                 // the adapter a running hotspot shares, empty while it is off
     TtlFix fix;
     bool wanted;                 // the user wants it on, even if a Wi-Fi drop took it down
     string stopped;              // why it went off without the user, kept until it is on again or they press the button
@@ -86,11 +87,21 @@ public sealed class Hotspot
         finally { gate.Release(); }
     }
 
+    // The network to share, null when there is none. A running hotspot stays with the one it was started on,
+    // also when Windows comes to prefer another one (a VPN, a cable).
     ConnectionProfile Find()
     {
-        ConnectionProfile p = NetworkInformation.GetInternetConnectionProfile()
-            ?? NetworkInformation.GetConnectionProfiles().FirstOrDefault(x => x.NetworkAdapter != null && x.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None);
-        if (p == null) return null;
+        ConnectionProfile p = NetworkInformation.GetInternetConnectionProfile();
+        if (p == null || p.NetworkAdapter == null || shared != Guid.Empty && p.NetworkAdapter.NetworkAdapterId != shared)
+            p = NetworkInformation.GetConnectionProfiles().FirstOrDefault(x => x.NetworkAdapter != null && x.GetNetworkConnectivityLevel() != NetworkConnectivityLevel.None
+                && (shared == Guid.Empty || x.NetworkAdapter.NetworkAdapterId == shared));
+        if (p == null)
+        {
+            // Any saved network can tell if the hotspot is on. Needed when the program is opened while the laptop is offline.
+            var any = manager != null ? null : NetworkInformation.GetConnectionProfiles().FirstOrDefault(x => x.NetworkAdapter != null);
+            if (any != null) manager = NetworkOperatorTetheringManager.CreateFromConnectionProfile(any);
+            return null;
+        }
         string id = p.NetworkAdapter.NetworkAdapterId + p.ProfileName;
         if (managerFor != id) { manager = NetworkOperatorTetheringManager.CreateFromConnectionProfile(p); managerFor = id; }
         return p;
@@ -115,9 +126,9 @@ public sealed class Hotspot
 
         if (s.IsOn)
         {
-            if (!wanted) { onSince = DateTime.UtcNow; Log.Write("Found already on"); }
+            if (!wanted) { onSince = DateTime.UtcNow; Log.Write("Found already on"); HoldTimeout(); }
             wanted = true; stopped = null;
-            if (p != null) StartFix(p);
+            if (p != null) TryFix(p, s);
             if (p == null) s.Note = "The laptop lost its Wi-Fi. Phones get internet again when it reconnects";
         }
         else if (wanted)
@@ -135,14 +146,17 @@ public sealed class Hotspot
             else if (s.Internet && DateTime.UtcNow >= nextTry)
             {
                 nextTry = DateTime.UtcNow.AddSeconds(8); lastOffline = DateTime.UtcNow;
-                try { await Switch(true); StartFix(p); s.IsOn = true; onSince = DateTime.UtcNow; Log.Write("On again, the Wi-Fi is back"); }
-                catch (HotspotException e) { s.Note = "The Wi-Fi is back. Turning the hotspot on again"; Log.Write("Not on again yet: " + e.Message); }
+                try { await Switch(true); s.IsOn = true; onSince = DateTime.UtcNow; Log.Write("On again, the Wi-Fi is back"); TryFix(p, s); }
+                catch (Exception e) { lastOffline = DateTime.UtcNow; s.Note = "The Wi-Fi is back. Turning the hotspot on again"; Log.Write("Not on again yet: " + e.Message); }
             }
-            else s.Note = "The laptop lost its Wi-Fi. The hotspot turns on again when it reconnects";
+            else s.Note = s.Internet ? "The Wi-Fi is back. Turning the hotspot on again"
+                : p != null ? "Connected, but Windows sees no internet yet. The hotspot turns on again when it does"
+                : "The laptop lost its Wi-Fi. The hotspot turns on again when it reconnects";
         }
         else { StopFix(); ReleaseTimeout(); }
         s.Wanted = wanted;
         s.Note = s.Note ?? stopped;
+        if (!s.IsOn) shared = Guid.Empty; else if (p != null) shared = p.NetworkAdapter.NetworkAdapterId;
         if (s.IsOn)
         {
             s.Clients = clients = (int)manager.ClientCount;
@@ -242,6 +256,13 @@ public sealed class Hotspot
         if (!(Registry.GetValue(Key, HeldValue, 0) is int) || (int)Registry.GetValue(Key, HeldValue, 0) == 0) return;
         NetworkOperatorTetheringManager.EnableNoConnectionsTimeout();
         Registry.SetValue(Key, HeldValue, 0);
+    }
+
+    // The hotspot stays on when the fix cannot run; the window says why.
+    void TryFix(ConnectionProfile p, ShareState s)
+    {
+        try { StartFix(p); }
+        catch (Exception e) { s.Note = e.Message; Log.Write("The TTL fix is not running: " + e.Message); }
     }
 
     void StartFix(ConnectionProfile p)
