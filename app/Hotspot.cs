@@ -37,6 +37,7 @@ public sealed class WifiSettings { public string Name, Password; public bool Fiv
 public sealed class Hotspot
 {
     const string Key = @"HKEY_LOCAL_MACHINE\SOFTWARE\HotspotShare", HeldValue = "TimeoutHeld";
+    const string Helping = "Windows turned the hotspot off. Turning it on again";
     public const string NoInternet = "This laptop has no internet to share. Connect it to Wi-Fi first";
 
     readonly SemaphoreSlim gate = new SemaphoreSlim(1);
@@ -47,6 +48,8 @@ public sealed class Hotspot
     bool wanted;                 // the user wants it on, even if a Wi-Fi drop took it down
     string stopped;              // why it went off without the user, kept until it is on again or they press the button
     DateTime lastOffline = DateTime.MinValue, nextTry = DateTime.MinValue, lostSince = DateTime.MaxValue, onSince;
+    bool helping;                // switched off from outside, being turned on again
+    DateTime helped = DateTime.MinValue;   // the last time that happened
     int clients;                 // at the last look
 
     public static string Check(string name, string password)
@@ -113,7 +116,7 @@ public sealed class Hotspot
         var s = new ShareState { Upstream = p == null ? null : p.ProfileName };
         s.Internet = p != null && p.GetNetworkConnectivityLevel() == NetworkConnectivityLevel.InternetAccess;
         s.IsOn = IsOn();
-        if (!s.Internet) lastOffline = DateTime.UtcNow;
+        if (!s.Internet) { lastOffline = DateTime.UtcNow; helping = false; }
         if (p != null) lostSince = DateTime.MaxValue; else if (lostSince == DateTime.MaxValue) lostSince = DateTime.UtcNow;
         if (s.IsOn && DateTime.UtcNow - lostSince > TimeSpan.FromSeconds(4))
         {
@@ -134,22 +137,25 @@ public sealed class Hotspot
         else if (wanted)
         {
             StopFix();
-            if (DateTime.UtcNow - lastOffline > TimeSpan.FromSeconds(30))   // nothing dropped, so somebody switched it off in Windows
+            string back = helping ? Helping : "The Wi-Fi is back. Turning the hotspot on again";
+            if (DateTime.UtcNow - lastOffline > TimeSpan.FromSeconds(30))   // nothing dropped: Windows or somebody switched it off, or it does not start again
             {
-                wanted = false; ReleaseTimeout();
-                stopped = "The hotspot was turned off in Windows";
-                Log.Write("SWITCHED OFF FROM OUTSIDE after " + (int)(DateTime.UtcNow - onSince).TotalSeconds + " s, "
+                if (helping) Log.Write("Given up, it does not turn on again");
+                else Log.Write("SWITCHED OFF FROM OUTSIDE after " + (int)(DateTime.UtcNow - onSince).TotalSeconds + " s, "
                     + (manager.GetCurrentAccessPointConfiguration().Band == TetheringWiFiBand.FiveGigahertz ? "5 GHz, " : "2.4 GHz, ")
                     + (clients == 1 ? "1 device" : clients + " devices") + " at the last look, state " + manager.TetheringOperationalState
                     + ", adapter " + string.Join("+", Adapters().Select(a => a.Value)));
+                helping = !helping && DateTime.UtcNow - helped > TimeSpan.FromSeconds(60);   // once: off again within a minute means somebody wants it off
+                if (helping) { helped = lastOffline = DateTime.UtcNow; s.Note = Helping; }   // the next look turns it on, the stop is still under way now
+                else { wanted = false; ReleaseTimeout(); stopped = "The hotspot was turned off in Windows"; }
             }
             else if (s.Internet && DateTime.UtcNow >= nextTry)
             {
-                nextTry = DateTime.UtcNow.AddSeconds(8); lastOffline = DateTime.UtcNow;
-                try { await Switch(true); s.IsOn = true; onSince = DateTime.UtcNow; Log.Write("On again, the Wi-Fi is back"); TryFix(p, s); }
-                catch (Exception e) { lastOffline = DateTime.UtcNow; s.Note = "The Wi-Fi is back. Turning the hotspot on again"; Log.Write("Not on again yet: " + e.Message); }
+                nextTry = DateTime.UtcNow.AddSeconds(8); if (!helping) lastOffline = DateTime.UtcNow;
+                try { await Switch(true); s.IsOn = true; onSince = DateTime.UtcNow; lastOffline = DateTime.MinValue; Log.Write(helping ? "On again" : "On again, the Wi-Fi is back"); helping = false; TryFix(p, s); }
+                catch (Exception e) { if (!helping) lastOffline = DateTime.UtcNow; s.Note = back; Log.Write("Not on again yet: " + e.Message); }
             }
-            else s.Note = s.Internet ? "The Wi-Fi is back. Turning the hotspot on again"
+            else s.Note = s.Internet ? back
                 : p != null ? "Connected, but Windows sees no internet yet. The hotspot turns on again when it does"
                 : "The laptop lost its Wi-Fi. The hotspot turns on again when it reconnects";
         }
@@ -176,7 +182,7 @@ public sealed class Hotspot
 
     async Task Start(WifiSettings s)
     {
-        stopped = null;
+        stopped = null; helping = false; helped = DateTime.MinValue;
         ConnectionProfile p = Find();
         if (p == null) throw new HotspotException(NoInternet);
         var c = manager.GetCurrentAccessPointConfiguration();
@@ -202,7 +208,7 @@ public sealed class Hotspot
 
     async Task Switch(bool on)
     {
-        if (on) RepairAdapter();
+        if (on) { RepairAdapter(); ForgetOldTimer(); }
         var r = await Done(on ? manager.StartTetheringAsync() : manager.StopTetheringAsync());
         if (on && r.Status == TetheringOperationStatus.WiFiDeviceOff && RepairAdapter()) r = await Done(manager.StartTetheringAsync());
         if (r.Status == TetheringOperationStatus.Success || IsOn() == on) return;
@@ -235,11 +241,27 @@ public sealed class Hotspot
         foreach (var d in Adapters().Where(a => a.Value != 0))
         {
             string verb = d.Value == 22 ? "/enable-device" : "/restart-device";   // 22: disabled
-            var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "pnputil.exe"), verb + " \"" + d.Key + "\"") { UseShellExecute = false, CreateNoWindow = true };
-            using (var p = Process.Start(run)) if (p.WaitForExit(15000) && p.ExitCode == 0) repaired = true;
+            if (Command("pnputil.exe", verb + " \"" + d.Key + "\"")) repaired = true;
         }
         if (repaired) Thread.Sleep(1000);   // Windows needs a moment to see it
         return repaired;
+    }
+
+    // When the laptop loses its Wi-Fi, Windows gives a running hotspot 20 more minutes. It forgets that only if the Wi-Fi returns while
+    // the hotspot runs, and here it is off by then (see Refresh): the new hotspot would be switched off in the middle of its work.
+    // A restart of Windows' hotspot service forgets it; Windows starts the service again by itself.
+    void ForgetOldTimer()
+    {
+        if (manager.TetheringOperationalState != TetheringOperationalState.Off) return;
+        Command("net.exe", "stop icssvc");
+        managerFor = null; Find();   // the old connection to the service is gone
+    }
+
+    // A small Windows program, by its full path. False when it failed: these repairs are optional.
+    static bool Command(string file, string arguments)
+    {
+        var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, file), arguments) { UseShellExecute = false, CreateNoWindow = true };
+        try { using (var p = Process.Start(run)) return p.WaitForExit(15000) && p.ExitCode == 0; } catch (Exception) { return false; }
     }
 
     // Windows switches an empty hotspot off after 5 minutes. That is held while sharing and noted in the registry,

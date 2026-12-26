@@ -27,7 +27,7 @@ using Forms = System.Windows.Forms;
 [assembly: AssemblyDescription("Shares this laptop's internet with every device on its hotspot")]
 [assembly: AssemblyCompany("Abdullah Handal, github.com/Abdullah-Handal")]
 [assembly: AssemblyCopyright("\u00a9 2026 Abdullah Handal")]
-[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyVersion("1.2.2.0")]
 
 public sealed class MainView
 {
