@@ -10,6 +10,7 @@ using System.Windows.Media.Imaging;
 // Checks the packet edit and the form rules, and draws each window state to a PNG. Never touches the hotspot.
 static class Test {
     static void Ok(bool c, string what) { if (!c) { Console.WriteLine("FAIL " + what); Environment.Exit(1); } }
+    static bool trayDone;
     static void Shot(string file, bool dark, ShareState state, string error, string sheet = null, bool no5 = false) {
         var v = new MainView(dark); v.Fill(new WifiSettings { Name = "My Hotspot", Password = "example-pass", No5Ghz = no5 }); v.Show(state);
         if (sheet == "qr") v.OpenQr(new WifiSettings { Name = "My Hotspot", Password = "p;a:ss\\w,ord\"1" }); if (sheet == "devices") v.OpenDevices();
@@ -27,7 +28,7 @@ static class Test {
         await System.Threading.Tasks.Task.Delay(5000); Ok(status.Text == "On", "live: on, got " + status.Text);
         v.Window.Close(); await System.Threading.Tasks.Task.Delay(2500); Ok(!v.Window.IsVisible && v.Tray.Visible, "live: X hides to the tray"); Console.WriteLine("tray says: " + v.Tray.Text);
         v.Tray.ContextMenuStrip.Items[0].PerformClick(); await System.Threading.Tasks.Task.Delay(800); Ok(v.Window.IsVisible && !v.Tray.Visible, "live: Open brings it back");
-        v.Window.Close(); await System.Threading.Tasks.Task.Delay(500); v.Tray.ContextMenuStrip.Items[1].PerformClick();
+        v.Window.Close(); await System.Threading.Tasks.Task.Delay(500); trayDone = true; v.Tray.ContextMenuStrip.Items[1].PerformClick();
         await System.Threading.Tasks.Task.Delay(12000); Ok(false, "live: Turn off and exit did not exit");
     }
     // Presses the real buttons in a window with pretend devices (the hotspot is never touched) and saves what is on screen along the way.
@@ -69,7 +70,7 @@ static class Test {
         Console.WriteLine("movie checks passed"); Environment.Exit(0);
     }
     [STAThread] static void Main(string[] a) {
-        if (a[0] == "live") { var v = new MainView(true); v.Window.Loaded += delegate { Tray(v); }; new Application().Run(v.Window); Console.WriteLine("tray checks passed"); return; }
+        if (a[0] == "live") { var v = new MainView(true); v.Window.Loaded += delegate { Tray(v); }; new Application().Run(v.Window); Ok(trayDone, "live: closed before all checks were done"); Console.WriteLine("tray checks passed"); return; }
         if (a[0] == "movie") { var v = new MainView(true); typeof(MainView).GetField("busy", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(v, true);   // busy: it never asks Windows
             v.Fill(new WifiSettings { Name = "My Hotspot", Password = "example-pass" }); v.Show(new ShareState { Upstream = "Home Wi-Fi", Internet = true });
             v.Window.WindowStartupLocation = WindowStartupLocation.Manual; v.Window.Left = -3000; v.Window.ShowActivated = v.Window.ShowInTaskbar = false; v.Window.Loaded += delegate { Movie(v, a[1]); }; new Application().Run(v.Window); return; }

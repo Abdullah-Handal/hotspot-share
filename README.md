@@ -2,7 +2,7 @@
 
 <p align="center"><a href="https://github.com/Abdullah-Handal/hotspot-share/releases/latest/download/HotspotShare.exe"><img src="docs/download.svg" height="52" alt="Download for Windows"></a></p>
 
-<p align="center">One file, nothing to install. Windows 10, 64-bit. Free for noncommercial use.</p>
+<p align="center">One file, nothing to install. Windows 10 version 2004 or newer, 64-bit. Free for noncommercial use.</p>
 
 ## The problem it fixes
 

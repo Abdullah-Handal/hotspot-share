@@ -8,17 +8,15 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 
 // WinDivert travels inside the program. Windows needs its driver as a real file, so it is unpacked once to
-// Program Files, where only an administrator can replace it, and compared with the built-in copy on every start.
+// Program Files, where only an administrator can replace it, and compared with the built-in copy each time.
 static class Driver
 {
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern IntPtr LoadLibrary(string path);
-    static bool loaded;
 
     public static string Folder { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "HotspotShare", "WinDivert-2.2.2"); } }
 
     public static void Load()
     {
-        if (loaded) return;
         try
         {
             Directory.CreateDirectory(Folder);
@@ -32,7 +30,6 @@ static class Driver
         catch (Exception e) { throw new HotspotException("Could not unpack the sharing driver to " + Folder + ": " + e.Message); }
         if (LoadLibrary(Path.Combine(Folder, "WinDivert.dll")) == IntPtr.Zero)
             throw new HotspotException("Could not load the sharing driver: " + new Win32Exception(Marshal.GetLastWin32Error()).Message);
-        loaded = true;
     }
 
     static byte[] Resource(string name)

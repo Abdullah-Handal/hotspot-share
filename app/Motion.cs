@@ -199,7 +199,7 @@ public sealed class Motion
         for (int i = 0; i < 3; i++)
         {
             var w = Get<Ellipse>("Ring" + i); var s = Scale(w);
-            if (!on) { To(w, UIElement.OpacityProperty, 0, Slow); continue; }
+            if (!on) { To(w, UIElement.OpacityProperty, 0, Slow); To(s, ScaleTransform.ScaleXProperty, s.ScaleX, Quick); To(s, ScaleTransform.ScaleYProperty, s.ScaleY, Quick); continue; }   // the short ones replace the endless ones
             foreach (var a in new[] { new { O = (IAnimatable)s, P = ScaleTransform.ScaleXProperty, V = new[] { 0.05, 1 } }, new { O = (IAnimatable)s, P = ScaleTransform.ScaleYProperty, V = new[] { 0.05, 1 } }, new { O = (IAnimatable)w, P = UIElement.OpacityProperty, V = new[] { 0.7, 0 } } })
                 a.O.BeginAnimation(a.P, new DoubleAnimation(a.V[0], a.V[1], TimeSpan.FromSeconds(3.6)) { BeginTime = TimeSpan.FromSeconds(i * 1.2), RepeatBehavior = RepeatBehavior.Forever, EasingFunction = Soft });
         }

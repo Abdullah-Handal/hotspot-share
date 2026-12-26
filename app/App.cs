@@ -93,7 +93,8 @@ public sealed class MainView
         Window.StateChanged += delegate { if (!acting) Show(state); };
 
         Assembly me = Assembly.GetExecutingAssembly();
-        Tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(me.Location) ?? System.Drawing.SystemIcons.Application;
+        try { Tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(me.Location); } catch (ArgumentException) { }   // it refuses a program in a network folder
+        Tray.Icon = Tray.Icon ?? System.Drawing.SystemIcons.Application;
         Tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         Tray.ContextMenuStrip.Items.Add("Open", null, delegate { Restore(); });
         Tray.ContextMenuStrip.Items.Add("Turn off and exit", null, delegate { ExitAsync("Turn off and exit, tray menu"); });
@@ -370,7 +371,14 @@ static class Program
     public static void SystemLibrariesOnly() { SetDefaultDllDirectories(0x800); }
 
     [STAThread]
-    static void Main() { SystemLibrariesOnly(); Run(); }
+    static void Main()
+    {
+        SystemLibrariesOnly();
+        if (TooOld(Environment.OSVersion.Version)) Forms.MessageBox.Show("Hotspot Share needs Windows 10 version 2004 or newer.", "Hotspot Share"); else Run();
+    }
+
+    // The hotspot calls for the band and the 5 minute timer came with Windows 10 version 2004.
+    public static bool TooOld(Version windows) { return windows < new Version(10, 0, 19041); }
 
     static void Run()
     {
