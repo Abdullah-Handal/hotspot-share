@@ -47,6 +47,9 @@ public sealed class MainView
     string sheet;   // "Qr", "Device", "About" or null
     int devices;
     bool busy, acting, filled, closing, canClose, no5;
+    bool looked, early;     // the first look is back; the button was pressed before that
+    bool missed;            // the last look failed
+    int presses;
 
     T Get<T>(string name) where T : class { return (T)Window.FindName(name); }
     void Text(string name, string value) { motion.Swap(Get<TextBlock>(name), value.Replace("Wi-Fi", "Wi\u2011Fi")); }
@@ -82,7 +85,7 @@ public sealed class MainView
         ShowBandHint();
 
         Window.SourceInitialized += delegate { int on = dark ? 1 : 0; DwmSetWindowAttribute(new WindowInteropHelper(Window).Handle, 20, ref on, 4); };
-        Window.Loaded += async delegate { motion.Enter(Get<FrameworkElement>("Page")); await RefreshAsync(); timer.Start(); };
+        Window.Loaded += async delegate { motion.Enter(Get<FrameworkElement>("Page")); await RefreshAsync(); looked = true; timer.Start(); if (early) await ToggleAsync(); };
         Get<TextBox>("NameBox").TextChanged += delegate { Fail(null); };
         Get<PasswordBox>("PassHidden").PasswordChanged += delegate { Fail(null); };
         Get<TextBox>("PassShown").TextChanged += delegate { Fail(null); };
@@ -129,6 +132,7 @@ public sealed class MainView
     {
         if (busy) return;
         busy = true;
+        int before = presses;
         try
         {
             ShareState s = await hotspot.RefreshAsync();
@@ -139,16 +143,19 @@ public sealed class MainView
                 bool typed = !filled && (Get<TextBox>("NameBox").Text + Password).Length > 0;
                 if (w != null) { if (typed) Limit(w.No5Ghz); else Fill(w); filled = true; }
             }
-            if (s.Internet != state.Internet || s.IsOn != state.IsOn) Fail(null);   // the old message is about a situation that has passed
-            if (!acting) Show(s);
+            if (acting || presses != before) return;   // the button was pressed meanwhile: this is the picture from before it
+            if (missed || s.Upstream != state.Upstream || s.Internet != state.Internet || s.IsOn != state.IsOn) Fail(null);   // the old message is about a situation that has passed
+            missed = false;
+            Show(s);
         }
-        catch (Exception e) { Fail(e); }
+        catch (Exception e) { missed = true; Fail(e); }
         finally { busy = false; }
     }
 
     async Task ToggleAsync()
     {
         if (acting) return;
+        if (!looked) { early = true; return; }
         bool on = state.Wanted;
         var w = new WifiSettings { Name = Get<TextBox>("NameBox").Text.Trim(), Password = Password, FiveGhz = Get<RadioButton>("Band5").IsChecked == true };
         string problem = on ? null : state.Upstream == null ? Hotspot.NoInternet : Hotspot.Check(w.Name, w.Password);
@@ -156,7 +163,7 @@ public sealed class MainView
 
         string by = System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice ? "keyboard" : "mouse";
         Log.Write(on ? "Turn off pressed, " + by : "Turn on pressed, " + by + (w.FiveGhz ? ", 5 GHz" : ", 2.4 GHz"));
-        acting = true; Fail(null);
+        acting = true; presses++; canClose = false; Fail(null);
         toggle.IsEnabled = false; Editable(false);
         Label(on ? "Turning off" : "Turning on"); Text("Status", on ? "Turning off" : "Turning on"); motion.Working(true);
         Exception failed = null;
@@ -167,6 +174,7 @@ public sealed class MainView
         Show(s);
         if (failed != null) { if (!Window.IsVisible) Restore(); Fail(failed); }
         else if (!Window.IsVisible && !s.Wanted) ExitAsync("Window closed while turning off");   // closed while it was turning off
+        else Fail(null);
     }
 
     // X while sharing: keep sharing from the system tray. X while off: leave.
@@ -200,8 +208,10 @@ public sealed class MainView
         catch (Exception x)
         {
             // Say so once; the next click on X closes regardless.
-            closing = false; Restore(); canClose = true; motion.Working(false);
-            Fail(new HotspotException("The hotspot may still be on: " + x.Message + ". Close again to leave"));
+            closing = acting = false; toggle.IsEnabled = true; motion.Working(false); timer.Start();
+            Restore(); canClose = true;
+            Log.Write("Could not turn off: " + x.Message);
+            Fail(new HotspotException("The hotspot may still be on. Press Turn off to try again, or close again to leave"));
             return;
         }
         canClose = true;
@@ -247,6 +257,7 @@ public sealed class MainView
         else if (sheet == "Device") ListDevices();
         Editable(!s.Wanted);
         Label(s.Wanted ? "Turn off" : "Turn on");
+        toggle.IsDefault = !s.Wanted; System.Windows.Input.KeyboardNavigation.SetAcceptsReturn(toggle, !s.Wanted);   // Enter turns it on, never off
         motion.Color(face, s.Wanted ? "Selected" : "Button"); motion.Color(ink, s.Wanted ? "Text" : "ButtonText");
     }
 
