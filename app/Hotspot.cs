@@ -209,7 +209,7 @@ public sealed class Hotspot
             using (var found = new ManagementObjectSearcher("SELECT PNPDeviceID,ConfigManagerErrorCode FROM Win32_PnPEntity WHERE PNPDeviceID LIKE '%VWIFIMP_WFD%'").Get())
                 foreach (ManagementObject d in found) all[(string)d["PNPDeviceID"]] = Convert.ToInt32(d["ConfigManagerErrorCode"]);
         }
-        catch (ManagementException) { }   // cannot look: the start itself then says what is wrong
+        catch (Exception) { }   // the repair is optional: when it cannot look, the start itself says what is wrong
         return all;
     }
 
