@@ -44,6 +44,7 @@ public sealed class Hotspot
     string managerFor;
     TtlFix fix;
     bool wanted;                 // the user wants it on, even if a Wi-Fi drop took it down
+    string stopped;              // why it went off without the user, kept until it is on again or they press the button
     DateTime lastOffline = DateTime.MinValue, nextTry = DateTime.MinValue, lostSince = DateTime.MaxValue;
 
     public static string Check(string name, string password)
@@ -112,7 +113,7 @@ public sealed class Hotspot
 
         if (s.IsOn)
         {
-            wanted = true;
+            wanted = true; stopped = null;
             if (p != null) StartFix(p);
             if (p == null) s.Note = "The laptop lost its Wi-Fi. Phones get internet again when it reconnects";
         }
@@ -122,7 +123,7 @@ public sealed class Hotspot
             if (DateTime.UtcNow - lastOffline > TimeSpan.FromSeconds(30))   // nothing dropped, so somebody switched it off in Windows
             {
                 wanted = false; ReleaseTimeout();
-                s.Note = "The hotspot was turned off in Windows";
+                stopped = "The hotspot was turned off in Windows";
             }
             else if (s.Internet && DateTime.UtcNow >= nextTry)
             {
@@ -134,6 +135,7 @@ public sealed class Hotspot
         }
         else { StopFix(); ReleaseTimeout(); }
         s.Wanted = wanted;
+        s.Note = s.Note ?? stopped;
         if (s.IsOn)
         {
             s.Clients = (int)manager.ClientCount;
@@ -153,6 +155,7 @@ public sealed class Hotspot
 
     async Task Start(WifiSettings s)
     {
+        stopped = null;
         ConnectionProfile p = Find();
         if (p == null) throw new HotspotException(NoInternet);
         var c = manager.GetCurrentAccessPointConfiguration();
@@ -170,7 +173,7 @@ public sealed class Hotspot
 
     async Task Stop()
     {
-        wanted = false;
+        wanted = false; stopped = null;
         if (manager != null && manager.TetheringOperationalState != TetheringOperationalState.Off) await Switch(false);
         StopFix(); ReleaseTimeout();
     }
