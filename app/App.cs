@@ -20,7 +20,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-// Windows libraries come from System32 only, never from the folder the program sits in.
+// This program's own calls look for Windows libraries in System32 only. Program.SystemLibrariesOnly does the same for .NET and WPF.
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
 [assembly: AssemblyTitle("Hotspot Share")]
 [assembly: AssemblyProduct("Hotspot Share")]
@@ -352,8 +352,16 @@ public sealed class MainView
 
 static class Program
 {
+    [DllImport("kernel32.dll")] static extern bool SetDefaultDllDirectories(uint flags);
+
+    // Without this .NET and WPF load d3d9.dll, CRYPTBASE.dll and seven more from the program's own folder when they lie there,
+    // for example in Downloads, and this program runs as administrator.
+    public static void SystemLibrariesOnly() { SetDefaultDllDirectories(0x800); }
+
     [STAThread]
-    static void Main()
+    static void Main() { SystemLibrariesOnly(); Run(); }
+
+    static void Run()
     {
         bool first;
         using (new Mutex(true, "HotspotShare", out first))
