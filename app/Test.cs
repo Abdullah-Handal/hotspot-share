@@ -10,8 +10,8 @@ using System.Windows.Media.Imaging;
 // Checks the packet edit and the form rules, and draws each window state to a PNG. Never touches the hotspot.
 static class Test {
     static void Ok(bool c, string what) { if (!c) { Console.WriteLine("FAIL " + what); Environment.Exit(1); } }
-    static void Shot(string file, bool dark, ShareState state, string error, string sheet = null) {
-        var v = new MainView(dark); v.Fill(new WifiSettings { Name = "My Hotspot", Password = "example-pass" }); v.Show(state);
+    static void Shot(string file, bool dark, ShareState state, string error, string sheet = null, bool no5 = false) {
+        var v = new MainView(dark); v.Fill(new WifiSettings { Name = "My Hotspot", Password = "example-pass", No5Ghz = no5 }); v.Show(state);
         if (sheet == "qr") v.OpenQr(new WifiSettings { Name = "My Hotspot", Password = "p;a:ss\\w,ord\"1" }); if (sheet == "devices") v.OpenDevices();
         if (error != null) v.Fail(new HotspotException(error));
         var root = (FrameworkElement)v.Window.Content; v.Window.Content = null;
@@ -80,6 +80,13 @@ static class Test {
         Ok(Hotspot.Check("Home", "12345678") == null, "good"); Ok(Hotspot.Check(" ", "12345678") != null, "blank name");
         Ok(Hotspot.Check("Home", "1234567") != null, "short password"); Ok(Hotspot.Check("Home", "كلمةالسر1") != null, "arabic password");
         Ok(Hotspot.Check(new string('ش', 16), "12345678") == null && Hotspot.Check(new string('ش', 17), "12345678") != null, "arabic name limit");
+        // Windows remembers 5 GHz, but the Wi-Fi card in this laptop cannot do it
+        var old = new MainView(true); old.Fill(new WifiSettings { Name = "Home", Password = "12345678", FiveGhz = true, No5Ghz = true });
+        var band5 = (RadioButton)old.Window.FindName("Band5"); var hint = (TextBlock)old.Window.FindName("BandHint");
+        Ok(band5.IsChecked == false && ((RadioButton)old.Window.FindName("Band24")).IsChecked == true, "no 5 GHz: 2.4 GHz is picked");
+        Ok(!band5.IsEnabled, "no 5 GHz: it cannot be picked"); Ok(hint.Text.Contains("5 GHz"), "no 5 GHz: the hint says so, got " + hint.Text);
+        old.Fill(new WifiSettings { Name = "Home", Password = "12345678", FiveGhz = true }); Ok(band5.IsEnabled && band5.IsChecked == true, "5 GHz back with another card");
+        Shot(Path.Combine(a[0], "dark-no5.png"), true, new ShareState { Upstream = "Home Wi-Fi", Internet = true }, null, null, true);
         Shot(Path.Combine(a[0], "dark-on.png"), true, new ShareState { Upstream = "Home Wi-Fi", Internet = true, IsOn = true, Wanted = true, Clients = 2 }, null);
         var two = new ShareState { Upstream = "Home Wi-Fi", Internet = true, IsOn = true, Wanted = true, Clients = 2 };
         two.Devices.Add(new Device { Name = "iPhone", Mac = "02:00:00:00:00:01", Ip = "192.168.137.109" }); two.Devices.Add(new Device { Mac = "02:00:00:00:00:02", Ip = "192.168.137.52" });

@@ -45,7 +45,7 @@ public sealed class MainView
     readonly QrView code = new QrView { Width = 224, Height = 224 };
     string sheet;   // "Qr", "Device", "About" or null
     int devices;
-    bool busy, acting, filled, closing, canClose;
+    bool busy, acting, filled, closing, canClose, no5;
 
     T Get<T>(string name) where T : class { return (T)Window.FindName(name); }
     void Text(string name, string value) { motion.Swap(Get<TextBlock>(name), value.Replace("Wi-Fi", "Wi\u2011Fi")); }
@@ -112,6 +112,15 @@ public sealed class MainView
         Get<PasswordBox>("PassHidden").Password = w.Password;
         Get<TextBox>("PassShown").Text = w.Password;
         Get<RadioButton>(w.FiveGhz ? "Band5" : "Band24").IsChecked = true;
+        Limit(w.No5Ghz);
+    }
+
+    void Limit(bool no5Ghz)
+    {
+        no5 = no5Ghz;
+        var five = Get<RadioButton>("Band5"); five.IsEnabled = !no5; five.Opacity = no5 ? 0.4 : 1;
+        if (no5) Get<RadioButton>("Band24").IsChecked = true;
+        ShowBandHint();
     }
 
     // Runs on load and every 2 seconds. Hotspot does the work on a background thread.
@@ -127,7 +136,7 @@ public sealed class MainView
             {
                 WifiSettings w = await hotspot.ReadSettingsAsync();
                 bool typed = !filled && (Get<TextBox>("NameBox").Text + Password).Length > 0;
-                if (w != null) { if (!typed) Fill(w); filled = true; }
+                if (w != null) { if (typed) Limit(w.No5Ghz); else Fill(w); filled = true; }
             }
             if (s.Internet != state.Internet || s.IsOn != state.IsOn) Fail(null);   // the old message is about a situation that has passed
             if (!acting) Show(s);
@@ -311,7 +320,7 @@ public sealed class MainView
     void ShowBandHint()
     {
         motion.Slide(Get<FrameworkElement>("Pill"), Get<RadioButton>("Band5").IsChecked == true ? 164 : 0);
-        Text("BandHint", Get<RadioButton>("Band5").IsChecked == true ? "Faster up close. Older phones like the J2 may not see it" : "Works with every phone and reaches further");
+        Text("BandHint", no5 ? "This laptop cannot make a 5 GHz hotspot" : Get<RadioButton>("Band5").IsChecked == true ? "Faster up close. Older phones like the J2 may not see it" : "Works with every phone and reaches further");
     }
 
     void Reveal()

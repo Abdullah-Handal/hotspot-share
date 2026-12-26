@@ -29,7 +29,7 @@ public sealed class ShareState
     public string Note;          // something the user should know right now, null when all is well
 }
 
-public sealed class WifiSettings { public string Name, Password; public bool FiveGhz; }
+public sealed class WifiSettings { public string Name, Password; public bool FiveGhz, No5Ghz; }
 
 // The Windows mobile hotspot plus the TTL fix, turned on and off together.
 // Every Windows network call runs on a background thread, one at a time: once a background thread has used
@@ -67,8 +67,14 @@ public sealed class Hotspot
             Find();
             if (manager == null) return Task.FromResult<WifiSettings>(null);
             var c = manager.GetCurrentAccessPointConfiguration();
-            return Task.FromResult(new WifiSettings { Name = c.Ssid, Password = c.Passphrase, FiveGhz = c.Band == TetheringWiFiBand.FiveGigahertz });
+            return Task.FromResult(new WifiSettings { Name = c.Ssid, Password = c.Passphrase, FiveGhz = c.Band == TetheringWiFiBand.FiveGigahertz, No5Ghz = !Can5Ghz(c) });
         });
+    }
+
+    static bool Can5Ghz(NetworkOperatorTetheringAccessPointConfiguration c)
+    {
+        try { return c.IsBandSupported(TetheringWiFiBand.FiveGigahertz); }
+        catch (Exception) { return true; }   // Windows cannot tell: leave the choice open
     }
 
     async Task<T> Run<T>(Func<Task<T>> work)
