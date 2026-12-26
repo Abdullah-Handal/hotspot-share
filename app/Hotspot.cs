@@ -45,7 +45,8 @@ public sealed class Hotspot
     TtlFix fix;
     bool wanted;                 // the user wants it on, even if a Wi-Fi drop took it down
     string stopped;              // why it went off without the user, kept until it is on again or they press the button
-    DateTime lastOffline = DateTime.MinValue, nextTry = DateTime.MinValue, lostSince = DateTime.MaxValue;
+    DateTime lastOffline = DateTime.MinValue, nextTry = DateTime.MinValue, lostSince = DateTime.MaxValue, onSince;
+    int clients;                 // at the last look
 
     public static string Check(string name, string password)
     {
@@ -109,10 +110,12 @@ public sealed class Hotspot
             wanted = true; nextTry = DateTime.MinValue;
             await Switch(false);
             s.IsOn = false;
+            Log.Write("Paused, the laptop lost its Wi-Fi");
         }
 
         if (s.IsOn)
         {
+            if (!wanted) { onSince = DateTime.UtcNow; Log.Write("Found already on"); }
             wanted = true; stopped = null;
             if (p != null) StartFix(p);
             if (p == null) s.Note = "The laptop lost its Wi-Fi. Phones get internet again when it reconnects";
@@ -124,12 +127,16 @@ public sealed class Hotspot
             {
                 wanted = false; ReleaseTimeout();
                 stopped = "The hotspot was turned off in Windows";
+                Log.Write("SWITCHED OFF FROM OUTSIDE after " + (int)(DateTime.UtcNow - onSince).TotalSeconds + " s, "
+                    + (manager.GetCurrentAccessPointConfiguration().Band == TetheringWiFiBand.FiveGigahertz ? "5 GHz, " : "2.4 GHz, ")
+                    + (clients == 1 ? "1 device" : clients + " devices") + " at the last look, state " + manager.TetheringOperationalState
+                    + ", adapter " + string.Join("+", Adapters().Select(a => a.Value)));
             }
             else if (s.Internet && DateTime.UtcNow >= nextTry)
             {
                 nextTry = DateTime.UtcNow.AddSeconds(8); lastOffline = DateTime.UtcNow;
-                try { await Switch(true); StartFix(p); s.IsOn = true; }
-                catch (HotspotException) { s.Note = "The Wi-Fi is back. Turning the hotspot on again"; }
+                try { await Switch(true); StartFix(p); s.IsOn = true; onSince = DateTime.UtcNow; Log.Write("On again, the Wi-Fi is back"); }
+                catch (HotspotException e) { s.Note = "The Wi-Fi is back. Turning the hotspot on again"; Log.Write("Not on again yet: " + e.Message); }
             }
             else s.Note = "The laptop lost its Wi-Fi. The hotspot turns on again when it reconnects";
         }
@@ -138,7 +145,7 @@ public sealed class Hotspot
         s.Note = s.Note ?? stopped;
         if (s.IsOn)
         {
-            s.Clients = (int)manager.ClientCount;
+            s.Clients = clients = (int)manager.ClientCount;
             foreach (var c in manager.GetTetheringClients())
             {
                 var d = new Device { Mac = c.MacAddress.Replace('-', ':').ToUpperInvariant() };
@@ -167,14 +174,15 @@ public sealed class Hotspot
         }
         try { StartFix(p); await Switch(true); }
         catch { if (!IsOn()) StopFix(); throw; }
-        wanted = true;
+        wanted = true; onSince = DateTime.UtcNow;
+        Log.Write("On");
         HoldTimeout();
     }
 
     async Task Stop()
     {
         wanted = false; stopped = null;
-        if (manager != null && manager.TetheringOperationalState != TetheringOperationalState.Off) await Switch(false);
+        if (manager != null && manager.TetheringOperationalState != TetheringOperationalState.Off) { await Switch(false); Log.Write("Off"); }
         StopFix(); ReleaseTimeout();
     }
 
@@ -192,22 +200,30 @@ public sealed class Hotspot
         }
     }
 
-    // The hidden adapter that carries the hotspot can fail to start when the laptop wakes from sleep (seen on a Realtek 8822CE);
+    // The hidden adapters that carry the hotspot: their id and the error code Windows gives them, 0 when all is well.
+    static Dictionary<string, int> Adapters()
+    {
+        var all = new Dictionary<string, int>();
+        try
+        {
+            using (var found = new ManagementObjectSearcher("SELECT PNPDeviceID,ConfigManagerErrorCode FROM Win32_PnPEntity WHERE PNPDeviceID LIKE '%VWIFIMP_WFD%'").Get())
+                foreach (ManagementObject d in found) all[(string)d["PNPDeviceID"]] = Convert.ToInt32(d["ConfigManagerErrorCode"]);
+        }
+        catch (ManagementException) { }   // cannot look: the start itself then says what is wrong
+        return all;
+    }
+
+    // Such an adapter can fail to start when the laptop wakes from sleep (seen on a Realtek 8822CE);
     // Windows then says "Wi-Fi is off". Restarting it leaves the laptop's own Wi-Fi connected. True if something was repaired.
     static bool RepairAdapter()
     {
         bool repaired = false;
-        try
+        foreach (var d in Adapters().Where(a => a.Value != 0))
         {
-            using (var found = new ManagementObjectSearcher("SELECT PNPDeviceID,ConfigManagerErrorCode FROM Win32_PnPEntity WHERE PNPDeviceID LIKE '%VWIFIMP_WFD%' AND ConfigManagerErrorCode <> 0").Get())
-                foreach (ManagementObject d in found)
-                {
-                    string verb = Convert.ToInt32(d["ConfigManagerErrorCode"]) == 22 ? "/enable-device" : "/restart-device";   // 22: disabled
-                    var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "pnputil.exe"), verb + " \"" + d["PNPDeviceID"] + "\"") { UseShellExecute = false, CreateNoWindow = true };
-                    using (var p = Process.Start(run)) if (p.WaitForExit(15000) && p.ExitCode == 0) repaired = true;
-                }
+            string verb = d.Value == 22 ? "/enable-device" : "/restart-device";   // 22: disabled
+            var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "pnputil.exe"), verb + " \"" + d.Key + "\"") { UseShellExecute = false, CreateNoWindow = true };
+            using (var p = Process.Start(run)) if (p.WaitForExit(15000) && p.ExitCode == 0) repaired = true;
         }
-        catch (ManagementException) { }   // cannot look: the start itself then says what is wrong
         if (repaired) Thread.Sleep(1000);   // Windows needs a moment to see it
         return repaired;
     }

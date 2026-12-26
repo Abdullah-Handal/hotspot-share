@@ -36,7 +36,7 @@ It keeps sharing from the system tray when you close the window, and turns the h
 
 - **Administrator rights.** It asks for them because it loads the WinDivert network driver.
 - **Warnings.** The program is not code-signed, so Windows may warn you the first time. Some antivirus programs also flag WinDivert, because it can change network packets. The code is here for you to read.
-- **Your data.** The program itself has no code that contacts a server.
+- **Your data.** The program itself has no code that contacts a server. It keeps a small log of when the hotspot went on and off, in `C:\Program Files\HotspotShare\log.txt`. There are no names, passwords or addresses in it.
 - **Windows 11** has not been tested.
 
 <details>

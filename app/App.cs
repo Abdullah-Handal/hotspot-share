@@ -92,7 +92,7 @@ public sealed class MainView
         Tray.Icon = System.Drawing.Icon.ExtractAssociatedIcon(me.Location) ?? System.Drawing.SystemIcons.Application;
         Tray.ContextMenuStrip = new Forms.ContextMenuStrip();
         Tray.ContextMenuStrip.Items.Add("Open", null, delegate { Restore(); });
-        Tray.ContextMenuStrip.Items.Add("Turn off and exit", null, delegate { ExitAsync(); });
+        Tray.ContextMenuStrip.Items.Add("Turn off and exit", null, delegate { ExitAsync("Turn off and exit, tray menu"); });
         Tray.MouseClick += (o, e) => { if (e.Button == Forms.MouseButtons.Left) Restore(); };
         timer.Tick += async delegate { await RefreshAsync(); };
     }
@@ -153,6 +153,8 @@ public sealed class MainView
         string problem = on ? null : state.Upstream == null ? Hotspot.NoInternet : Hotspot.Check(w.Name, w.Password);
         if (problem != null) { Fail(new HotspotException(problem)); return; }
 
+        string by = System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice ? "keyboard" : "mouse";
+        Log.Write(on ? "Turn off pressed, " + by : "Turn on pressed, " + by + (w.FiveGhz ? ", 5 GHz" : ", 2.4 GHz"));
         acting = true; Fail(null);
         toggle.IsEnabled = false; Editable(false);
         Label(on ? "Turning off" : "Turning on"); Text("Status", on ? "Turning off" : "Turning on"); motion.Working(true);
@@ -163,7 +165,7 @@ public sealed class MainView
         acting = false; toggle.IsEnabled = true; motion.Working(false);
         Show(s);
         if (failed != null) { if (!Window.IsVisible) Restore(); Fail(failed); }
-        else if (!Window.IsVisible && !s.Wanted) ExitAsync();   // closed while it was turning off
+        else if (!Window.IsVisible && !s.Wanted) ExitAsync("Window closed while turning off");   // closed while it was turning off
     }
 
     // X while sharing: keep sharing from the system tray. X while off: leave.
@@ -171,7 +173,7 @@ public sealed class MainView
     {
         if (canClose) return;
         e.Cancel = true;
-        if (!state.Wanted && !acting) { ExitAsync(); return; }
+        if (!state.Wanted && !acting) { ExitAsync("X pressed while off"); return; }
         Window.Hide();
         Tray.Visible = true;
         if (!told) Tray.ShowBalloonTip(4000, "Still sharing", "Hotspot Share keeps running here. Right-click the icon to turn it off", Forms.ToolTipIcon.None);
@@ -187,9 +189,10 @@ public sealed class MainView
         Show(state);
     }
 
-    async void ExitAsync()
+    async void ExitAsync(string how)
     {
         if (closing) return;
+        Log.Write(how);
         closing = acting = true; timer.Stop();
         toggle.IsEnabled = false; Label("Closing"); motion.Working(true); Editable(false);
         try { await hotspot.StopAsync(); }
@@ -201,6 +204,7 @@ public sealed class MainView
             return;
         }
         canClose = true;
+        Log.Write("Closed");
         Tray.Dispose();
 #pragma warning disable 4014
         Window.Dispatcher.BeginInvoke(new Action(Window.Close));
@@ -210,6 +214,7 @@ public sealed class MainView
     // Windows is signing out or shutting down: never hold it up.
     public void EndSession()
     {
+        Log.Write("Windows is signing out or shutting down");
         canClose = true; timer.Stop(); Tray.Dispose();
         try { hotspot.StopAsync().Wait(4000); } catch (AggregateException) { }
     }
@@ -340,7 +345,7 @@ public sealed class MainView
         if (e == null && box.Text == "") return;
         box.Text = (e == null ? "" : e is HotspotException ? e.Message : "Something went wrong: " + e.Message).Replace("Wi-Fi", "Wi\u2011Fi");
         motion.Fade(box, e == null ? 0 : 1); motion.Fade(Get<TextBlock>("Hint"), e == null ? 1 : 0);
-        if (e != null) motion.Rise(box);
+        if (e != null) { motion.Rise(box); Log.Write("Error: " + (e is HotspotException ? "" : e.GetType().Name + ": ") + e.Message); }
     }
 }
 
@@ -354,6 +359,8 @@ static class Program
         {
             var show = new EventWaitHandle(false, EventResetMode.AutoReset, "HotspotShareShow");
             if (!first) { show.Set(); return; }   // the running copy brings its window back, also from the tray
+            Log.File = Log.Home;
+            Log.Write("Started, version " + Assembly.GetExecutingAssembly().GetName().Version.ToString(3) + ", Windows " + Environment.OSVersion.Version);
             object light = Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1);
             var view = new MainView(light is int && (int)light == 0);
             var app = new Application();
