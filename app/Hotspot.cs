@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Management;
 using System.Net.NetworkInformation;
+using System.ServiceProcess;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -241,7 +242,8 @@ public sealed class Hotspot
         foreach (var d in Adapters().Where(a => a.Value != 0))
         {
             string verb = d.Value == 22 ? "/enable-device" : "/restart-device";   // 22: disabled
-            if (Command("pnputil.exe", verb + " \"" + d.Key + "\"")) repaired = true;
+            var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "pnputil.exe"), verb + " \"" + d.Key + "\"") { UseShellExecute = false, CreateNoWindow = true };
+            using (var p = Process.Start(run)) if (p.WaitForExit(15000) && p.ExitCode == 0) repaired = true;
         }
         if (repaired) Thread.Sleep(1000);   // Windows needs a moment to see it
         return repaired;
@@ -253,15 +255,9 @@ public sealed class Hotspot
     void ForgetOldTimer()
     {
         if (manager.TetheringOperationalState != TetheringOperationalState.Off) return;
-        Command("net.exe", "stop icssvc");
-        managerFor = null; Find();   // the old connection to the service is gone
-    }
-
-    // A small Windows program, by its full path. False when it failed: these repairs are optional.
-    static bool Command(string file, string arguments)
-    {
-        var run = new ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, file), arguments) { UseShellExecute = false, CreateNoWindow = true };
-        try { using (var p = Process.Start(run)) return p.WaitForExit(15000) && p.ExitCode == 0; } catch (Exception) { return false; }
+        try { using (var s = new ServiceController("icssvc")) { s.Stop(); s.WaitForStatus(ServiceControllerStatus.Stopped, TimeSpan.FromSeconds(10)); } }
+        catch (Exception) { }        // not running: nothing to forget. Any other reason must not block the start
+        managerFor = null; Find();   // the old one belongs to the stopped service
     }
 
     // Windows switches an empty hotspot off after 5 minutes. That is held while sharing and noted in the registry,
