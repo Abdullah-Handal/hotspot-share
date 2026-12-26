@@ -1,0 +1,281 @@
+<!-- Required Notice: Copyright 2026 Abdullah Handal (https://github.com/Abdullah-Handal/hotspot-share)
+     PolyForm Noncommercial License 1.0.0, see LICENSE.md and NOTICE.md -->
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Hotspot Share" SizeToContent="WidthAndHeight" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen"
+        FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}"
+        UseLayoutRounding="True" TextOptions.TextFormattingMode="Ideal">
+  <Window.Resources>
+    <Style x:Key="Ring" TargetType="Control">
+      <Setter Property="Template"><Setter.Value><ControlTemplate>
+        <Rectangle Margin="-3" RadiusX="11" RadiusY="11" StrokeThickness="2" Stroke="{DynamicResource Accent}"/>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Icon" TargetType="Path">
+      <Setter Property="StrokeThickness" Value="1.6"/><Setter Property="Stroke" Value="{DynamicResource Muted}"/>
+      <Setter Property="StrokeStartLineCap" Value="Round"/><Setter Property="StrokeEndLineCap" Value="Round"/><Setter Property="StrokeLineJoin" Value="Round"/>
+    </Style>
+    <Style x:Key="Disc" TargetType="Ellipse">
+      <Setter Property="Width" Value="48"/><Setter Property="Height" Value="48"/>
+      <Setter Property="Fill" Value="{DynamicResource Surface}"/><Setter Property="Stroke" Value="{DynamicResource Line}"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,0,0,8"/>
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+    </Style>
+    <Style x:Key="Node" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13"/><Setter Property="Margin" Value="0,8,0,0"/>
+      <Setter Property="TextAlignment" Value="Center"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/>
+    </Style>
+    <Style x:Key="Field" TargetType="Control">
+      <Setter Property="Height" Value="40"/><Setter Property="FontSize" Value="15"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
+        <Border x:Name="B" CornerRadius="8" BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}">
+          <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource LineStrong}"/></Trigger>
+          <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="{DynamicResource Accent}"/></Trigger>
+          <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Background" Value="Transparent"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Quiet" TargetType="ButtonBase">
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/><Setter Property="FontSize" Value="13"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ButtonBase">
+        <Border x:Name="B" CornerRadius="6" Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Line}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="Band"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Foreground" Value="{DynamicResource Secondary}"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Round" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Grid>
+          <Ellipse x:Name="E" Fill="{DynamicResource Surface}" Stroke="{DynamicResource Line}"/>
+          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Grid>
+        <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="E" Property="Fill" Value="{DynamicResource Selected}"/></Trigger></ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Bare" TargetType="Button">
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border Background="Transparent"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Main" TargetType="Button">
+      <Setter Property="Height" Value="48"/><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border CornerRadius="8" Background="{TemplateBinding Background}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid x:Name="Root" Width="384">
+  <StackPanel x:Name="Page" Margin="24">
+    <Grid Height="184" Margin="-24,-24,-24,0" ClipToBounds="True">
+      <!-- a town at night: the mast is the hotspot, every connected device lights a house -->
+      <Canvas>
+        <Rectangle Width="384" Height="184"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#17191A" Offset="0"/><GradientStop Color="#2B2F31" Offset="0.8"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+        <Path Fill="#6B7072" Data="M149,22 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M185.2,48 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M204.8,18 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 Z M283.2,20 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M299,58 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M171.2,78 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M123.2,60 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M371,86 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M23.2,18 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M117.3,30 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 Z"/>
+        <Path Fill="#26292B" Data="M0,122 C46,104 92,108 140,120 C190,132 226,96 278,100 C326,104 350,116 384,108 V184 H0 Z"/>
+        <Path Stroke="#7C8285" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M239,101 L248,50 L257,101 M241.6,86 H254.4 M244,72 H252 M241.6,86 L252,72 M254.4,86 L244,72 M239,101 L254.4,86 M257,101 L241.6,86"/>
+        <Path Fill="#303436" Data="M0,154 C70,146 130,142 180,120 C214,104 230,99 248,99 C268,99 296,112 324,126 C348,138 368,142 384,143 V184 H0 Z"/>
+        <Path Fill="#1C1F20" Data="M20,170 V150 L32,141 L44,150 V170 Z M58,167 V143 L73,133 L88,143 V167 Z M104,169 V151 L114,143 L124,151 V169 Z M146,171 V149 L160,139 L174,149 V171 Z M296,167 V146 L308,137 L320,146 V167 Z M338,164 V140 L353,130 L368,140 V164 Z M50,167 C45,156 47,147 50,143 C53,147 55,156 50,167 Z M96,167 C91,157.75 93,151 96,148 C99,151 101,157.75 96,167 Z M134,169 C129,156.6 131,145.8 134,141 C137,145.8 139,156.6 134,169 Z M182,170 C177,160.05 179,152.4 182,149 C185,152.4 187,160.05 182,170 Z M286,167 C281,155.3 283,145.4 286,141 C289,145.4 291,155.3 286,167 Z M328,164 C323,154.05 325,146.4 328,143 C331,146.4 333,154.05 328,164 Z"/>
+        <Path Fill="#141617" Data="M0,166 C90,154 200,172 384,155 V184 H0 Z"/>
+        <Ellipse Canvas.Left="245" Canvas.Top="45" Width="6" Height="6" Fill="#7C8285"/>
+      </Canvas>
+      <Canvas>
+        <Canvas.Clip><EllipseGeometry x:Name="Reach" Center="248,48"/></Canvas.Clip>
+        <Rectangle Width="384" Height="184"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#0C3527" Offset="0"/><GradientStop Color="#2F9468" Offset="0.8"/></LinearGradientBrush></Rectangle.Fill></Rectangle>
+        <Path Fill="#BFE8D4" Data="M149,22 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M185.2,48 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M204.8,18 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 Z M283.2,20 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M299,58 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M171.2,78 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M123.2,60 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M371,86 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M23.2,18 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M117.3,30 a0.7,0.7 0 1 0 1.4,0 a0.7,0.7 0 1 0 -1.4,0 Z"/>
+        <Path Fill="#227350" Data="M0,122 C46,104 92,108 140,120 C190,132 226,96 278,100 C326,104 350,116 384,108 V184 H0 Z"/>
+        <Path Stroke="#E9F7F0" StrokeThickness="1.5" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M239,101 L248,50 L257,101 M241.6,86 H254.4 M244,72 H252 M241.6,86 L252,72 M254.4,86 L244,72 M239,101 L254.4,86 M257,101 L241.6,86"/>
+        <Path Fill="#175A3E" Data="M0,154 C70,146 130,142 180,120 C214,104 230,99 248,99 C268,99 296,112 324,126 C348,138 368,142 384,143 V184 H0 Z"/>
+        <Path Fill="#0E3B2B" Data="M20,170 V150 L32,141 L44,150 V170 Z M58,167 V143 L73,133 L88,143 V167 Z M104,169 V151 L114,143 L124,151 V169 Z M146,171 V149 L160,139 L174,149 V171 Z M296,167 V146 L308,137 L320,146 V167 Z M338,164 V140 L353,130 L368,140 V164 Z M50,167 C45,156 47,147 50,143 C53,147 55,156 50,167 Z M96,167 C91,157.75 93,151 96,148 C99,151 101,157.75 96,167 Z M134,169 C129,156.6 131,145.8 134,141 C137,145.8 139,156.6 134,169 Z M182,170 C177,160.05 179,152.4 182,149 C185,152.4 187,160.05 182,170 Z M286,167 C281,155.3 283,145.4 286,141 C289,145.4 291,155.3 286,167 Z M328,164 C323,154.05 325,146.4 328,143 C331,146.4 333,154.05 328,164 Z"/>
+        <Path Fill="#08241A" Data="M0,166 C90,154 200,172 384,155 V184 H0 Z"/>
+        <Ellipse x:Name="Ring0" Canvas.Left="176" Canvas.Top="-24" Width="144" Height="144" Stroke="#D3EDE0" StrokeThickness="1.5" Opacity="0"/>
+        <Ellipse x:Name="Ring1" Canvas.Left="176" Canvas.Top="-24" Width="144" Height="144" Stroke="#D3EDE0" StrokeThickness="1.5" Opacity="0"/>
+        <Ellipse x:Name="Ring2" Canvas.Left="176" Canvas.Top="-24" Width="144" Height="144" Stroke="#D3EDE0" StrokeThickness="1.5" Opacity="0"/>
+        <Path x:Name="Home0" Fill="#FFD98A" Opacity="0" Data="M29.5,152 h5 v6 h-5 Z"/>
+        <Path x:Name="Home1" Fill="#FFD98A" Opacity="0" Data="M65,145 h5 v6 h-5 Z M76,145 h5 v6 h-5 Z"/>
+        <Path x:Name="Home2" Fill="#FFD98A" Opacity="0" Data="M111.5,153 h5 v6 h-5 Z"/>
+        <Path x:Name="Home3" Fill="#FFD98A" Opacity="0" Data="M152,151 h5 v6 h-5 Z M163,151 h5 v6 h-5 Z"/>
+        <Path x:Name="Home4" Fill="#FFD98A" Opacity="0" Data="M305.5,148 h5 v6 h-5 Z"/>
+        <Path x:Name="Home5" Fill="#FFD98A" Opacity="0" Data="M345,142 h5 v6 h-5 Z M356,142 h5 v6 h-5 Z"/>
+        <Ellipse Canvas.Left="244" Canvas.Top="44" Width="8" Height="8" Fill="White"/>
+      </Canvas>
+      <Canvas><Ellipse x:Name="Tip" Canvas.Left="244" Canvas.Top="44" Width="8" Height="8" Fill="White" Opacity="0"/></Canvas>
+      <StackPanel Margin="24,20,0,0" HorizontalAlignment="Left" VerticalAlignment="Top">
+        <TextBlock FontSize="14" Foreground="#D9E2DE" Text="Hotspot"/>
+        <TextBlock x:Name="Status" FontSize="36" FontWeight="SemiBold" Margin="0,-6,0,0" Foreground="White" Text="Off" AutomationProperties.LiveSetting="Polite"/>
+      </StackPanel>
+      <Button x:Name="QrButton" Style="{StaticResource Round}" Width="44" Height="44" Margin="0,24,24,0" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="Show a QR code to join" AutomationProperties.Name="Show QR code">
+        <Button.Resources><SolidColorBrush x:Key="Surface" Color="#33FFFFFF"/><SolidColorBrush x:Key="Selected" Color="#59FFFFFF"/><SolidColorBrush x:Key="Line" Color="#4DFFFFFF"/><SolidColorBrush x:Key="Text" Color="White"/></Button.Resources>
+        <Canvas Width="24" Height="24">
+          <Path Style="{StaticResource Icon}" Stroke="{DynamicResource Text}" Data="M4,3 H7 A1,1 0 0 1 8,4 V7 A1,1 0 0 1 7,8 H4 A1,1 0 0 1 3,7 V4 A1,1 0 0 1 4,3 Z M17,3 H20 A1,1 0 0 1 21,4 V7 A1,1 0 0 1 20,8 H17 A1,1 0 0 1 16,7 V4 A1,1 0 0 1 17,3 Z M4,16 H7 A1,1 0 0 1 8,17 V20 A1,1 0 0 1 7,21 H4 A1,1 0 0 1 3,20 V17 A1,1 0 0 1 4,16 Z M21,16 H18 A2,2 0 0 0 16,18 V21 M21,21 V21.01 M12,7 V10 A2,2 0 0 1 10,12 H7 M3,12 H3.01 M12,3 H12.01 M12,16 V16.01 M16,12 H17 M21,12 V12.01 M12,21 V20"/>
+        </Canvas>
+      </Button>
+      <Button x:Name="AboutButton" Style="{StaticResource Round}" Width="44" Height="44" Margin="0,76,24,0" HorizontalAlignment="Right" VerticalAlignment="Top" ToolTip="About the developer" AutomationProperties.Name="About the developer">
+        <Button.Resources><SolidColorBrush x:Key="Surface" Color="#33FFFFFF"/><SolidColorBrush x:Key="Selected" Color="#59FFFFFF"/><SolidColorBrush x:Key="Line" Color="#4DFFFFFF"/><SolidColorBrush x:Key="Text" Color="White"/></Button.Resources>
+        <Canvas Width="24" Height="24"><Path Style="{StaticResource Icon}" Stroke="{DynamicResource Text}" Data="M19,21 V19 A4,4 0 0 0 15,15 H9 A4,4 0 0 0 5,19 V21 M8,7 A4,4 0 1 1 16,7 A4,4 0 1 1 8,7 Z"/></Canvas>
+      </Button>
+    </Grid>
+    <!-- two lines are kept free, so a message never makes the window jump -->
+    <Grid Height="40" Margin="0,12,0,0">
+      <TextBlock x:Name="Hint" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" Text="Checking your connection"/>
+      <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{DynamicResource Bad}" Opacity="0" AutomationProperties.LiveSetting="Assertive"/>
+    </Grid>
+
+    <!-- where the internet comes from and how far it reaches -->
+    <Grid Margin="0,8,0,0">
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+      <Grid.RowDefinitions><RowDefinition Height="48"/><RowDefinition/></Grid.RowDefinitions>
+
+      <Grid Grid.ColumnSpan="2" Width="54" Height="8">
+        <Rectangle Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource LineStrong}"/>
+        <Rectangle x:Name="LineIn" Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Accent}"/>
+        <Ellipse x:Name="FlowIn" Width="8" Height="8" HorizontalAlignment="Left" Fill="{DynamicResource Accent}" Opacity="0"/>
+      </Grid>
+      <Grid Grid.Column="1" Grid.ColumnSpan="2" Width="54" Height="8">
+        <Rectangle Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource LineStrong}"/>
+        <Rectangle x:Name="LineOut" Height="2" RadiusX="1" RadiusY="1" Fill="{DynamicResource Accent}"/>
+        <Ellipse x:Name="FlowOut" Width="8" Height="8" HorizontalAlignment="Left" Fill="{DynamicResource Accent}" Opacity="0"/>
+      </Grid>
+
+      <Grid x:Name="WifiNode" Width="48" Height="48">
+        <Ellipse Style="{StaticResource Disc}"/>
+        <Canvas Width="24" Height="24">
+          <Path x:Name="Wave1" Style="{StaticResource Icon}" StrokeThickness="2.6" Data="M12,19 L12,19.01"/>
+          <Path x:Name="Wave2" Style="{StaticResource Icon}" Data="M8.6,15.6 A4.9,4.9 0 0 1 15.4,15.6"/>
+          <Path x:Name="Wave3" Style="{StaticResource Icon}" Data="M5.4,12.2 A9.4,9.4 0 0 1 18.6,12.2"/>
+          <Path x:Name="Wave4" Style="{StaticResource Icon}" Data="M2.2,8.8 A14,14 0 0 1 21.8,8.8"/>
+        </Canvas>
+      </Grid>
+      <Grid x:Name="LaptopNode" Grid.Column="1" Width="48" Height="48">
+        <Ellipse x:Name="Ripple" Width="48" Height="48" Stroke="{DynamicResource Accent}" StrokeThickness="1.5" Opacity="0"/>
+        <Ellipse Style="{StaticResource Disc}"/>
+        <Canvas Width="24" Height="24">
+          <Path x:Name="Laptop1" Style="{StaticResource Icon}" Data="M4,15.5 V6.5 A1.5,1.5 0 0 1 5.5,5 H18.5 A1.5,1.5 0 0 1 20,6.5 V15.5 Z"/>
+          <Path x:Name="Laptop2" Style="{StaticResource Icon}" Data="M2,19 H22"/>
+        </Canvas>
+      </Grid>
+      <Button x:Name="DevicesButton" Grid.Column="2" Grid.RowSpan="2" Style="{StaticResource Bare}" IsEnabled="False" ToolTip="Show connected devices" AutomationProperties.Name="Show connected devices">
+      <StackPanel>
+      <Grid x:Name="PhoneNode" Width="48" Height="48">
+        <Ellipse Width="48" Height="48" Stroke="{DynamicResource Line}">
+          <Ellipse.Style><Style TargetType="Ellipse">
+            <Setter Property="Fill" Value="{DynamicResource Surface}"/>
+            <Style.Triggers><DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Fill" Value="{DynamicResource Selected}"/></DataTrigger></Style.Triggers>
+          </Style></Ellipse.Style>
+        </Ellipse>
+        <Canvas Width="24" Height="24">
+          <Path x:Name="Phone1" Style="{StaticResource Icon}" Data="M8.5,2.5 H15.5 A1.75,1.75 0 0 1 17.25,4.25 V19.75 A1.75,1.75 0 0 1 15.5,21.5 H8.5 A1.75,1.75 0 0 1 6.75,19.75 V4.25 A1.75,1.75 0 0 1 8.5,2.5 Z"/>
+          <Path x:Name="Phone2" Style="{StaticResource Icon}" Data="M11,18.4 H13"/>
+        </Canvas>
+      </Grid>
+      <TextBlock x:Name="Devices" Style="{StaticResource Node}" Text="No devices"/>
+      </StackPanel>
+      </Button>
+
+      <TextBlock x:Name="From" Grid.Row="1" Style="{StaticResource Node}" Text="No Wi‑Fi"/>
+      <TextBlock Grid.Row="1" Grid.Column="1" Style="{StaticResource Node}" Text="This laptop"/>
+    </Grid>
+
+    <StackPanel Margin="0,20,0,0">
+      <TextBlock Style="{StaticResource Label}" Text="Wi‑Fi name"/>
+      <TextBox x:Name="NameBox" Style="{StaticResource Field}" Padding="10,0" CaretBrush="{DynamicResource Text}" AutomationProperties.Name="Wi-Fi name"/>
+      <TextBlock Style="{StaticResource Label}" Margin="0,16,0,8" Text="Password"/>
+      <Grid>
+        <PasswordBox x:Name="PassHidden" Style="{StaticResource Field}" Padding="10,0,64,0" MaxLength="63" CaretBrush="{DynamicResource Text}" AutomationProperties.Name="Password"/>
+        <TextBox x:Name="PassShown" Style="{StaticResource Field}" Padding="10,0,64,0" MaxLength="63" CaretBrush="{DynamicResource Text}" AutomationProperties.Name="Password" Visibility="Collapsed"/>
+        <Button x:Name="Reveal" Style="{StaticResource Quiet}" Width="32" Height="32" Margin="0,0,4,0" HorizontalAlignment="Right" AutomationProperties.Name="Show password">
+          <Canvas Width="24" Height="24">
+            <Path Style="{StaticResource Icon}" Stroke="{DynamicResource Secondary}" Data="M2,12 C4.6,7.6 8,5.5 12,5.5 C16,5.5 19.4,7.6 22,12 C19.4,16.4 16,18.5 12,18.5 C8,18.5 4.6,16.4 2,12 Z"/>
+            <Ellipse x:Name="Pupil" Canvas.Left="9" Canvas.Top="9" Width="6" Height="6" StrokeThickness="1.6" Stroke="{DynamicResource Secondary}"/>
+            <Path x:Name="Slash" Style="{StaticResource Icon}" Stroke="{DynamicResource Secondary}" StrokeThickness="1.6" Data="M4.5,19.5 L19.5,4.5" StrokeDashArray="14 14" StrokeDashOffset="14" Opacity="0"/>
+          </Canvas>
+        </Button>
+      </Grid>
+      <TextBlock Style="{StaticResource Label}" Margin="0,16,0,8" Text="Band"/>
+      <Border Height="40" CornerRadius="8" Padding="3" BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}">
+        <Grid>
+        <Border x:Name="Pill" CornerRadius="5" Width="164" HorizontalAlignment="Left" Background="{DynamicResource Selected}"/>
+        <UniformGrid x:Name="Bands" Columns="2">
+          <RadioButton x:Name="Band24" Style="{StaticResource Segment}" Content="2.4 GHz" IsChecked="True"/>
+          <RadioButton x:Name="Band5" Style="{StaticResource Segment}" Content="5 GHz"/>
+        </UniformGrid>
+        </Grid>
+      </Border>
+      <TextBlock x:Name="BandHint" Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Muted}"/>
+    </StackPanel>
+
+    <Button x:Name="Toggle" Style="{StaticResource Main}" Margin="0,24,0,0" IsDefault="True" AutomationProperties.Name="Turn on">
+      <StackPanel Orientation="Horizontal">
+        <Grid x:Name="Power" Width="24" Height="24" Margin="0,0,10,0">
+          <Path x:Name="PowerRing" Style="{StaticResource Icon}" StrokeThickness="2" Data="M7.4,6.6 A7.6,7.6 0 1 0 16.6,6.6"/>
+          <Path x:Name="PowerBar" Style="{StaticResource Icon}" StrokeThickness="2" Data="M12,3 V11"/>
+        </Grid>
+        <TextBlock x:Name="ToggleText" VerticalAlignment="Center" Text="Turn on"/>
+      </StackPanel>
+    </Button>
+  </StackPanel>
+
+  <!-- the QR card and the device list grow out of the button that opens them -->
+  <Grid x:Name="Overlay" Visibility="Collapsed">
+    <Rectangle x:Name="Scrim" Fill="{DynamicResource Bg}" Opacity="0"/>
+    <StackPanel x:Name="QrPanel" VerticalAlignment="Center" Margin="24,0,24,72" Visibility="Collapsed">
+      <StackPanel x:Name="QrHead">
+        <TextBlock x:Name="QrName" FontSize="24" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        <TextBlock Margin="0,4,0,0" TextAlignment="Center" Foreground="{DynamicResource Secondary}" Text="Point a phone's camera at the code to join"/>
+      </StackPanel>
+      <Border x:Name="QrCard" Width="288" Height="288" Margin="0,24" CornerRadius="24" Background="White" HorizontalAlignment="Center" AutomationProperties.Name="QR code">
+        <Border.Clip><RectangleGeometry x:Name="QrShape" Rect="0,0,288,288" RadiusX="24" RadiusY="24"/></Border.Clip>
+      </Border>
+    </StackPanel>
+    <StackPanel x:Name="DevicePanel" VerticalAlignment="Center" Margin="24,0,24,72" Visibility="Collapsed">
+      <TextBlock x:Name="DeviceHead" FontSize="24" FontWeight="SemiBold" TextAlignment="Center" Text="Connected devices"/>
+      <Border x:Name="DeviceCard" Margin="0,24" CornerRadius="16" BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}">
+        <ScrollViewer MaxHeight="336" VerticalScrollBarVisibility="Auto" Focusable="False"><StackPanel x:Name="DeviceRows" Margin="16,4"/></ScrollViewer>
+      </Border>
+    </StackPanel>
+    <StackPanel x:Name="AboutPanel" VerticalAlignment="Center" Margin="24,0,24,72" Visibility="Collapsed">
+      <StackPanel x:Name="AboutHead">
+        <TextBlock FontSize="24" FontWeight="SemiBold" TextAlignment="Center" Text="Abdullah Handal"/>
+        <TextBlock Margin="0,4,0,0" TextAlignment="Center" Foreground="{DynamicResource Secondary}" Text="Developer of Hotspot Share"/>
+      </StackPanel>
+      <Border x:Name="AboutCard" Margin="0,24" CornerRadius="16" BorderThickness="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Line}">
+        <StackPanel Margin="16">
+          <Button x:Name="GitHub" Style="{StaticResource Bare}" ToolTip="Open the GitHub profile" AutomationProperties.Name="Open GitHub profile">
+            <StackPanel Orientation="Horizontal">
+              <Path Width="24" Height="24" Stretch="Uniform" Fill="{DynamicResource Text}" Data="M12,0.297 c-6.63,0-12,5.373-12,12 0,5.303 3.438,9.8 8.205,11.385 .6,.113 .82,-.258 .82,-.577 0,-.285 -.01,-1.04 -.015,-2.04 -3.338,.724 -4.042,-1.61 -4.042,-1.61 C4.422,18.07 3.633,17.7 3.633,17.7 c-1.087,-.744 .084,-.729 .084,-.729 1.205,.084 1.838,1.236 1.838,1.236 1.07,1.835 2.809,1.305 3.495,.998 .108,-.776 .417,-1.305 .76,-1.605 -2.665,-.3 -5.466,-1.332 -5.466,-5.93 0,-1.31 .465,-2.38 1.235,-3.22 -.135,-.303 -.54,-1.523 .105,-3.176 0,0 1.005,-.322 3.3,1.23 .96,-.267 1.98,-.399 3,-.405 1.02,.006 2.04,.138 3,.405 2.28,-1.552 3.285,-1.23 3.285,-1.23 .645,1.653 .24,2.873 .12,3.176 .765,.84 1.23,1.91 1.23,3.22 0,4.61 -2.805,5.625 -5.475,5.92 .42,.36 .81,1.096 .81,2.22 0,1.606 -.015,2.896 -.015,3.286 0,.315 .21,.69 .825,.57 C20.565,22.092 24,17.592 24,12.297 c0,-6.627 -5.373,-12 -12,-12 Z"/>
+              <TextBlock Margin="12,0,0,0" VerticalAlignment="Center" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource Accent}" Text="github.com/Abdullah-Handal"/>
+            </StackPanel>
+          </Button>
+          <TextBlock x:Name="Version" Margin="0,16,0,0" FontSize="13" Foreground="{DynamicResource Secondary}"/>
+          <TextBlock Margin="0,4,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" Text="Free for noncommercial use. Not for sale."/>
+          <TextBlock Margin="0,16,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" Text="Uses WinDivert 2.2.2, © 2019 basil, under the GNU LGPL v3."/>
+          <TextBlock Margin="0,4,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}" Text="License texts: C:\Program Files\HotspotShare\WinDivert-2.2.2\LICENSE.txt"/>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+    <Button x:Name="OverlayClose" Style="{StaticResource Round}" Width="48" Height="48" Margin="0,0,0,24" HorizontalAlignment="Center" VerticalAlignment="Bottom" ToolTip="Close" AutomationProperties.Name="Close">
+      <Canvas Width="24" Height="24"><Path Style="{StaticResource Icon}" Stroke="{DynamicResource Text}" Data="M7,7 L17,17 M17,7 L7,17"/></Canvas>
+    </Button>
+  </Grid>
+  </Grid>
+</Window>

@@ -1,0 +1,10 @@
+# Only what is listed here is public. Notes, tests, old versions and builds stay on the PC.
+/*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/LICENSE.md
+!/NOTICE.md
+!/docs/
+!/app/
+/app/*.exe

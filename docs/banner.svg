@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-label="Hotspot Share. Gets your phones online when the laptop's hotspot doesn't.">
+<style>
+.ring{fill:none;stroke:#D3EDE0;stroke-width:1.2;transform-origin:248px 48px}
+.r0{opacity:.5;transform:scale(.24)}.r1{opacity:.3;transform:scale(.46)}.r2{opacity:.15;transform:scale(.7)}
+@media (prefers-reduced-motion:no-preference){
+.ring{animation:out 4.5s cubic-bezier(.2,.6,.4,1) infinite}.r1{animation-delay:1.5s}.r2{animation-delay:3s}.r1,.r2{animation-fill-mode:backwards}
+.home{animation:light .6s ease-out backwards}
+@keyframes out{0%{transform:scale(.06);opacity:0}12%{opacity:.6}100%{transform:scale(1);opacity:0}}
+@keyframes light{from{opacity:0}}
+}
+</style>
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0C3527"/><stop offset=".8" stop-color="#2F9468"/></linearGradient><clipPath id="card"><rect width="1200" height="480" rx="28"/></clipPath></defs>
+<g clip-path="url(#card)"><rect width="1200" height="480" fill="url(#sky)"/>
+<g transform="translate(0 -95) scale(3.125)"><path fill="#BFE8D4" d="M185.2,48 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M204.8,18 a1.2,1.2 0 1 0 2.4,0 a1.2,1.2 0 1 0 -2.4,0 Z M283.2,20 a0.8,0.8 0 1 0 1.6,0 a0.8,0.8 0 1 0 -1.6,0 Z M299,58 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z M371,86 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 Z"/>
+<path fill="#227350" d="M0,122 C46,104 92,108 140,120 C190,132 226,96 278,100 C326,104 350,116 384,108 V184 H0 Z"/>
+<circle class="ring r0" cx="248" cy="48" r="72"/><circle class="ring r1" cx="248" cy="48" r="72"/><circle class="ring r2" cx="248" cy="48" r="72"/>
+<path fill="none" stroke="#E9F7F0" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" d="M239,101 L248,50 L257,101 M241.6,86 H254.4 M244,72 H252 M241.6,86 L252,72 M254.4,86 L244,72 M239,101 L254.4,86 M257,101 L241.6,86"/>
+<path fill="#175A3E" d="M0,154 C70,146 130,142 180,120 C214,104 230,99 248,99 C268,99 296,112 324,126 C348,138 368,142 384,143 V184 H0 Z"/>
+<path fill="#0E3B2B" d="M20,170 V150 L32,141 L44,150 V170 Z M58,167 V143 L73,133 L88,143 V167 Z M104,169 V151 L114,143 L124,151 V169 Z M146,171 V149 L160,139 L174,149 V171 Z M296,167 V146 L308,137 L320,146 V167 Z M338,164 V140 L353,130 L368,140 V164 Z M50,167 C45,156 47,147 50,143 C53,147 55,156 50,167 Z M96,167 C91,157.75 93,151 96,148 C99,151 101,157.75 96,167 Z M134,169 C129,156.6 131,145.8 134,141 C137,145.8 139,156.6 134,169 Z M182,170 C177,160.05 179,152.4 182,149 C185,152.4 187,160.05 182,170 Z M286,167 C281,155.3 283,145.4 286,141 C289,145.4 291,155.3 286,167 Z M328,164 C323,154.05 325,146.4 328,143 C331,146.4 333,154.05 328,164 Z"/>
+<path fill="#08241A" d="M0,166 C90,154 200,172 384,155 V184 H0 Z"/>
+<path fill="#FFD98A" d="M29.5,152 h5 v6 h-5 Z" class="home" style="animation-delay:0.50s"/><path fill="#FFD98A" d="M65,145 h5 v6 h-5 Z M76,145 h5 v6 h-5 Z" class="home" style="animation-delay:0.85s"/><path fill="#FFD98A" d="M111.5,153 h5 v6 h-5 Z" class="home" style="animation-delay:1.20s"/><path fill="#FFD98A" d="M152,151 h5 v6 h-5 Z M163,151 h5 v6 h-5 Z" class="home" style="animation-delay:1.55s"/><path fill="#FFD98A" d="M305.5,148 h5 v6 h-5 Z" class="home" style="animation-delay:1.90s"/><path fill="#FFD98A" d="M345,142 h5 v6 h-5 Z M356,142 h5 v6 h-5 Z" class="home" style="animation-delay:2.25s"/>
+<circle cx="248" cy="48" r="4" fill="#fff"/></g>
+<g fill="#fff" font-family="'Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif"><text x="64" y="136" font-size="84" font-weight="600" letter-spacing="-1.5">Hotspot Share</text>
+<text x="68" y="194" font-size="31" fill="#D9EEE4">Gets your phones online when</text><text x="68" y="236" font-size="31" fill="#D9EEE4">the laptop's hotspot doesn't</text></g></g></svg>
