@@ -2,6 +2,7 @@
 // PolyForm Noncommercial License 1.0.0, see LICENSE.md and NOTICE.md
 using System;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -67,7 +68,7 @@ public sealed class MainView
         Get<Button>("DevicesButton").Click += delegate { OpenDevices(); };
         Get<Button>("AboutButton").Click += delegate { if (sheet == null) Sheet("About"); };
         // through Explorer, so the browser does not inherit this program's admin rights
-        Get<Button>("GitHub").Click += delegate { try { System.Diagnostics.Process.Start("explorer.exe", "https://github.com/Abdullah-Handal"); } catch (Exception e) { Fail(e); } };
+        Get<Button>("GitHub").Click += delegate { try { Process.Start(System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), "https://github.com/Abdullah-Handal"); } catch (Exception e) { Fail(e); } };
         var self = Assembly.GetExecutingAssembly();
         Get<TextBlock>("Version").Text = "Version " + self.GetName().Version.ToString(3) + "   " + self.GetCustomAttribute<AssemblyCopyrightAttribute>().Copyright;
         Get<Button>("OverlayClose").Click += delegate { CloseSheet(); };
